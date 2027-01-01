@@ -73,7 +73,7 @@ const URUT = {
   siswa: r => +isi(r).absen || 999, kalender: r => r.tanggal || '',
 };
 const geser = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv'); };
-const lewat = r => r.tanggal && r.tanggal < geser(0);
+const lewat = r => (r.tanggal && r.tanggal < geser(0)) || !!isi(r).hapus;
 const sampah = () => data.konten.filter(r => r.halaman === 'pr' && lewat(r));
 const of = h => {
   const rows = data.konten.filter(r => r.halaman === h && !isi(r).harian && !(h === 'pr' && lewat(r)) && (!['piket', 'jadwal'].includes(h) || isi(r).daftar));
@@ -132,12 +132,12 @@ function infoHarian() {
   const daftar = h => of(h).find(r => isi(r).hari === hari);
   const ul = a => `<ul>${(a.length ? a : ['-']).map(v => `<li>${esc(v)}</li>`).join('')}</ul>`;
   const baris = h => daftar(h) ? isi(daftar(h)).daftar.split('\n').filter(Boolean) : [];
-  const lusa = new Date(); lusa.setDate(lusa.getDate() + 1);
   return `<article class="harian pop"><p><b>xɪ ꜰ ꜱᴍᴀɴᴅᴀ ʙᴅꜱ</b></p><p>assalamualaikum<br>selamat ${waktu} semuanya....</p>
-    <h3>🗓️ ${tanggal === lusa.toLocaleDateString('sv') ? 'BESOK' : hari.toUpperCase()} :</h3>${ul([d.toLocaleDateString('id-ID', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })])}
+    <p><b>📅 Hari ini:</b> ${new Date().toLocaleDateString('id-ID', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}</p>
+    <h3>🗓️ BESOK :</h3>${ul([d.toLocaleDateString('id-ID', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })])}
     <h3>👔 SERAGAM :</h3>${ul([x.seragam || SERAGAM[i]])}
     <h3>📖 MAPEL :</h3>${ul([...new Set(baris('jadwal').map(b => b.split(' - ')[0]).filter(b => b !== 'Istirahat'))])}
-    <h3>📝 PR :</h3>${ul(of('pr').filter(r => !r.tanggal || r.tanggal >= geser(0)).map(r => `${isi(r).mapel || ''}: ${r.judul}`))}
+    <h3>📝 PR :</h3><ul>${of('pr').map(r => `<li><a class="kepr" href="#pr-${r.id}">👉 ${esc(isi(r).mapel || 'PR')}: ${esc(r.judul)}</a></li>`).join('') || '<li>-</li>'}</ul>
     <h3>🧹 PIKET :</h3>${ul(baris('piket'))}
     <p>Note: ${esc(x.note || '-')}<br>sekian terima gaji💸💸<br>wassalamualaikum</p><p class="ttd"><i>xɪ ꜰ</i></p>
     ${user.dev ? '<button class="ghost" data-act="harian">Ubah seragam / note</button>' : ''}</article>`;
@@ -318,7 +318,7 @@ function show(t, id) {
   $('#ubah')?.addEventListener('click', () => edit(t, page, row));
   $('#hapus')?.addEventListener('click', async () => {
     if (!confirm('Hapus data ini?')) return;
-    try { await write(t, db.from(t).delete().eq('id', row.id), row.id); } catch (error) { info('Gagal', esc(error.message)); }
+    try { await (page === 'pr' && !isi(row).hapus ? write(t, db.from(t).update({ detail: JSON.stringify({ ...isi(row), hapus: geser(0) }) }).eq('id', row.id)) : write(t, db.from(t).delete().eq('id', row.id), row.id)); } catch (error) { info('Gagal', esc(error.message)); }
   });
 }
 
@@ -353,7 +353,7 @@ document.addEventListener('click', async e => {
   if (!b) return;
   const kotak = b.closest('dialog, main'), f = kotak.querySelector('form.pesan');
   const foto = +f?.dataset.foto || null;
-  if (b.dataset.pulih) return write('konten', db.from('konten').update({ tanggal: geser(7) }).eq('id', +b.dataset.pulih)).catch(x => info('Gagal', esc(x.message)));
+  if (b.dataset.pulih) return write('konten', db.from('konten').update({ tanggal: geser(7), detail: JSON.stringify({ ...isi(data.konten.find(r => r.id === +b.dataset.pulih)), hapus: undefined }) }).eq('id', +b.dataset.pulih)).catch(x => info('Gagal', esc(x.message)));
   if (b.dataset.balas) { f.dataset.induk = b.dataset.balas; f.elements.isi.placeholder = 'Tulis balasan...'; return f.elements.isi.focus(); }
   if (b.dataset.reaksi) await db.rpc('reaksi', { p_sandi: user.sandi || null, p_id: +b.dataset.id, p_emoji: b.dataset.reaksi, p_perangkat: perangkat });
   else if (confirm('Hapus pesan ini?')) await db.from('komentar').delete().eq('id', +b.dataset.buang);

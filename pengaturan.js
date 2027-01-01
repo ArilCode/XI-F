@@ -74,7 +74,7 @@ views.pengaturan = () => {
   if (bagian) return `<div class="kepala"><button class="ghost" data-buka="" aria-label="Kembali">‹</button><h2>${HALAMAN[bagian][0]}</h2><a class="ghost tautan" href="#beranda" aria-label="Tutup">✕</a></div>${HALAMAN[bagian][1]()}`;
   return grup('Tampilan', baris('gaya', 'Gaya & tampilan', `${GAYA.find(g => g[0] === pref.gaya)?.[1]} · ${MODE[pref.mode]}`), baris('bahasa', 'Bahasa', pref.bahasa === 'en' ? 'English' : 'Indonesia'))
     + grup('Akun', baris('profil', 'Ganti nama', esc(user.nama)), ...(user.dev ? [baris('sampah', 'Sampah PR', `${sampah().length || 'Kosong'} · hilang setelah 30 hari`), baris('server', 'Server', 'Status dan ukuran data')] : []))
-    + grup('Data & aplikasi', baris('pasang', 'Pasang aplikasi', sudahPasang() ? 'Sudah terpasang' : 'Tambahkan ke layar utama'), baris('update', 'Update aplikasi', `Versi V${VERSI}`), baris('siap', 'Cek kesiapan aplikasi', 'Pastikan siap dipakai offline'))
+    + grup('Data & aplikasi', baris('pasang', 'Pasang aplikasi', sudahPasang() ? 'Sudah terpasang' : 'Tambahkan ke layar utama'), baris('update', 'Update aplikasi', `Versi V${VERSI}`))
     + grup('Tentang', baris('info', 'Informasi', 'Kegunaan, cara pakai, keamanan'), baris('log', 'Perubahan log', `Dari V1.0 sampai V${VERSI}`))
     + `<p class="kredit"><b>XI F</b> V${VERSI}<br>Kredit: <b>ACE</b> · <a href="mailto:arilhidayat202@gmail.com">arilhidayat202@gmail.com</a></p>`;
 };

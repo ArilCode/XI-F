@@ -12,6 +12,8 @@
 </head>
 <body class="locked">
 <div id="splash" aria-hidden="true"><div>XI F</div></div>
+<p id="muat">Memuat…</p>
+<script>try { if (localStorage.getItem('tamu') || Object.keys(localStorage).some(k => k.startsWith('sb-'))) document.body.classList.add('memuat'); } catch {}</script>
 <section id="login" aria-labelledby="login-title">
   <form id="login-form" class="pop">
     <div class="logo" aria-hidden="true">XI F</div>
@@ -37,5 +39,6 @@
 <script src="data.js"></script>
 <script src="main.js"></script>
 <script src="pengaturan.js"></script>
+<script src="tambahan.js"></script>
 </body>
 </html>
