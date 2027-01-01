@@ -137,7 +137,7 @@ function infoHarian() {
     <h3>🗓️ ${tanggal === lusa.toLocaleDateString('sv') ? 'BESOK' : hari.toUpperCase()} :</h3>${ul([d.toLocaleDateString('id-ID', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })])}
     <h3>👔 SERAGAM :</h3>${ul([x.seragam || SERAGAM[i]])}
     <h3>📖 MAPEL :</h3>${ul([...new Set(baris('jadwal').map(b => b.split(' - ')[0]).filter(b => b !== 'Istirahat'))])}
-    <h3>📝 PR :</h3>${ul(of('pr').filter(r => !r.tanggal || r.tanggal >= hari()).map(r => `${isi(r).mapel || ''}: ${r.judul}`))}
+    <h3>📝 PR :</h3>${ul(of('pr').filter(r => !r.tanggal || r.tanggal >= geser(0)).map(r => `${isi(r).mapel || ''}: ${r.judul}`))}
     <h3>🧹 PIKET :</h3>${ul(baris('piket'))}
     <p>Note: ${esc(x.note || '-')}<br>sekian terima gaji💸💸<br>wassalamualaikum</p><p class="ttd"><i>xɪ ꜰ</i></p>
     ${user.dev ? '<button class="ghost" data-act="harian">Ubah seragam / note</button>' : ''}</article>`;
@@ -403,11 +403,12 @@ async function enter(next) {
     $('#login-form').reset();
     $('#login-error').textContent = '';
     $('.avatar').textContent = user.nama.charAt(0).toUpperCase();
-    render();
   } catch (error) {
     if (next.dev) await db.auth.signOut();
-    lock(ramah(error));
+    console.error(error);
+    return lock(ramah(error));
   }
+  render();
 }
 async function developer(account) {
   const { data: p } = await db.from('profil').select('nama, peran').eq('id', account.id).maybeSingle();
