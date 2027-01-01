@@ -282,3 +282,14 @@ details.grup { margin-bottom: 10px; }
 [data-gaya=terminal] body :is(h1, h2, p, span, strong, button, input) { font-family: monospace; }
 [data-gaya=kaca] body::before, [data-gaya=kaca] body::after { opacity: .3; }
 .baris em { color: var(--muted); }
+
+/* setiap gaya punya versi siang dan malam */
+[data-gaya=kaca][data-mode=siang] { --navy: #172033; --muted: #3f4a6b; color-scheme: light; }
+[data-gaya=kaca][data-mode=siang] body { background: radial-gradient(circle at 0 10%, #93b4ffcc, transparent 45%), radial-gradient(circle at 100% 5%, #ffd59acc, transparent 35%), radial-gradient(circle at 90% 70%, #d3b4ffcc, transparent 45%), radial-gradient(circle at 5% 95%, #9ee8dccc, transparent 40%), #eef2ff fixed; }
+[data-gaya=kaca][data-mode=siang] :is(header, nav, #login-form, .card, .stats a, .note, .calendar, .tile, .harian, .hari, .utas, .grup, input, textarea, .ghost) { background: rgb(255 255 255 / .55); border-color: #fff; color: var(--navy); }
+[data-gaya=kaca][data-mode=siang] :is(dialog, select) { background: #f7f8ff; color: var(--navy); }
+[data-gaya=kaca][data-mode=siang] input::placeholder { color: var(--muted); }
+[data-gaya=kaca][data-mode=siang] [data-page=kas] .card :is(small, em) { color: var(--muted); }
+[data-gaya=neon][data-mode=siang] { --navy: #14142b; --muted: #4a4a6a; --isi: #fff; --garis: #0891b2; --bayang: 0 0 12px #e11dbb66; --latar: #f4f7ff; }
+[data-gaya=terminal][data-mode=siang] { --navy: #06451a; --muted: #2f6b40; --isi: #f6fff6; --garis: #1f8a3a; --bayang: 0 0 6px #1f8a3a44; --latar: #e6f5e6; }
+[data-gaya=brutal][data-mode=malam] { --navy: #fff; --muted: #ddd; --isi: #23232b; --garis: #ffe14d; --bayang: 5px 5px 0 #ff8cc6; --latar: #101014; }
