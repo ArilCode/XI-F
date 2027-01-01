@@ -59,7 +59,7 @@ diagram = rows => {
 // Beranda: sambutan dan tombol bagikan
 const berandaAsli = views.beranda;
 views.beranda = () => `<section class="hero pop"><small>Selamat datang</small><h2>Halo, ${esc(user.nama)}!</h2><p>Semoga harimu menyenangkan di XI F.</p></section>` +
-  berandaAsli().replace('</article>', '<button class="primary" data-bagikan>📤 Bagikan info</button></article>');
+  berandaAsli().replace('</article>', '<button class="primary" data-bagikan>📋 Salin informasi</button></article>');
 async function bagikan() {
   const salin = $('.harian').cloneNode(true);
   salin.querySelectorAll('button').forEach(b => b.remove());
@@ -152,7 +152,7 @@ render = () => {
   pakaiSesi();
   document.body.classList.remove('memuat');
   const pr = location.hash.match(/^#pr-(\d+)$/);
-  if (pr) history.replaceState(null, '', '#pr');
+  if (pr) history.replaceState(history.state, '', '#pr');
   renderLama();
   if (pr && data.konten.some(r => String(r.id) === pr[1])) show('konten', pr[1]);
 };
@@ -195,20 +195,16 @@ async function salinTeks(teks) {
   try { await navigator.clipboard.writeText(teks); }
   catch {
     const t = Object.assign(document.createElement('textarea'), { value: teks });
-    dialog.append(t); t.select();
+    document.body.append(t); t.select();
     const ok = document.execCommand('copy'); t.remove();
     if (!ok) return info('Gagal menyalin', 'Coba buka lewat Chrome.');
   }
   info('Disalin', 'Teks sudah disalin. Tempel di chat.');
 }
-bagikan = async () => {
-  openDialog(`<h3>Bagikan info</h3><button class="primary" id="salin">📋 Salin teks</button>${navigator.share ? '<button class="ghost" id="kirim-teks">📤 Kirim ke aplikasi lain</button>' : ''}`);
-  $('#salin').onclick = () => salinTeks(teksHarian());
-  $('#kirim-teks')?.addEventListener('click', () => navigator.share({ text: teksHarian() }).catch(() => {}));
-};
+bagikan = () => salinTeks(teksHarian());
 
 // Terjemahan lanjutan. Pesan kelas di Beranda tetap bahasa Indonesia.
-Object.assign(EN, Object.fromEntries(`Selamat datang=Welcome|Semoga harimu menyenangkan di XI F.=Have a nice day at XI F.|Bagikan info=Share info|📤 Bagikan info=📤 Share info|📋 Salin teks=📋 Copy text|📤 Kirim ke aplikasi lain=📤 Send to another app|Disalin=Copied|Teks sudah disalin. Tempel di chat.=Text copied. Paste it in a chat.|Hari ini=Today|Semua hari=All days|Belum diisi.=Not filled yet.|Istirahat=Break|☕ Istirahat=☕ Break|+ Tambah=+ Add|+ Tambah PR=+ Add homework|+ Tambah jadwal=+ Add schedule|+ Tambah piket=+ Add cleaning|+ Tambah foto=+ Add photo|+ Tambah agenda=+ Add event|+ Tambah transaksi=+ Add transaction|+ Tambah pengurus=+ Add officer|▶ Lihat semua foto=▶ Play all photos|Mata pelajaran=Subject|Judul PR=Homework title|Tenggat pengumpulan=Due date|Foto (opsional)=Photo (optional)|Dokumen (Word, Excel, PDF, PPT, maks. 2 MB)=Document (Word, Excel, PDF, PPT, max 2 MB)|Keterangan=Notes|Anggota (satu nama per baris)=Members (one name per line)|Satu baris per mapel: Mapel - Guru - Jam=One line per subject: Subject - Teacher - Time|Judul pengumuman=Announcement title|Tanggal=Date|Isi pengumuman=Content|Nomor absen=Roll number|Nama lengkap=Full name|Jenis kelamin=Gender|Jabatan=Position|Nama=Name|Urutan (1 = paling atas)=Order (1 = top)|Nama agenda=Event name|Judul foto=Photo title|Foto=Photo|Tanggal kegiatan=Activity date|Jenis=Type|Pemasukan=Income|Pengeluaran=Expense|Jumlah (Rp)=Amount (Rp)|Pilih=Choose|Laki-laki=Male|Perempuan=Female|Pemasukan bulan ini=Income this month|Pengeluaran bulan ini=Expenses this month|Total seluruh transaksi=All transactions|Saldo saat ini=Current balance|Kosong=Empty|Belum ada foto.=No photos yet.|Agenda terdekat=Upcoming events|Semua agenda=All events|Pulihkan (tenggat +7 hari)=Restore (due +7 days)|Tulis saran (maks. 3 per perangkat)=Write a suggestion (max 3 per device)|Tulis komentar...=Write a comment...|Tulis balasan...=Write a reply...|Edit=Edit|Pesan mengandung kata kasar, jadi tidak ditampilkan.=Message contains rude words, so it was not posted.|Perangkat ini sudah mengirim 3 saran.=This device already sent 3 suggestions.|Tersimpan=Saved|Atur kata sandi siswa=Set student password|Kata sandi untuk masuk dengan username=Password for username login|Akhiri sesi=End session|Ganti nama=Change name|Nama baru=New name|Gaya=Style|Siang=Light|Malam=Dark|Ikuti perangkat=Follow device|Sampah PR=Homework bin|Server=Server|Kegunaan, cara pakai, keamanan=Purpose, how to use, safety|Kegunaan dan fungsi=Purpose|Cara menggunakan=How to use|Aman atau berbahaya?=Is it safe?|Kekurangan=Limitations|Pusat informasi kelas XI F: PR, piket, jadwal, galeri, pengumuman, data siswa, kas, kalender, struktur, dan saran.=Class XI F information hub: homework, cleaning, schedule, gallery, announcements, students, fund, calendar, officers and suggestions.|Masuk dengan username bebas dan kata sandi dari developer. Pilih menu di bawah. Menu lain ada di Lainnya.=Sign in with any username and the developer's password. Use the bottom menu; the rest is under More.|Web ini tidak meminta akses kontak atau lokasi. Isi dilindungi kata sandi bersama, jadi siapa pun yang tahu sandinya bisa melihatnya. Jangan bagikan sandi ke luar kelas dan jangan menulis data rahasia.=No contact or location access is requested. Content is protected by a shared password, so anyone who knows it can see it. Don't share it outside class or post secrets.|Butuh internet untuk memuat data. Username tidak diverifikasi. Filter kata kasar dan batas saran bisa diakali. Ukuran foto dan dokumen terbatas.=Needs internet. Usernames are not verified. The word filter and limits can be bypassed. Photo and file sizes are limited.|Masuk ke KELAS XI F=Sign in to KELAS XI F|Login dulu untuk melihat informasi kelas.=Sign in to see class information.|Kata sandi=Password|Masuk=Sign in|Memuat…=Loading…|Tidak ada koneksi internet. Sambungkan lalu coba lagi.=No internet connection. Connect and try again.|Kata sandi salah.=Wrong password.|Email atau kata sandi salah.=Wrong email or password.|Hapus data ini?=Delete this item?|Hapus pesan ini?=Delete this message?|Ubah pesan=Edit message`.split('|').map(x => x.split('='))));
+Object.assign(EN, Object.fromEntries(`Selamat datang=Welcome|Semoga harimu menyenangkan di XI F.=Have a nice day at XI F.|Bagikan info=Share info|📋 Salin informasi=📋 Copy information|📋 Salin teks=📋 Copy text|📤 Kirim ke aplikasi lain=📤 Send to another app|Disalin=Copied|Teks sudah disalin. Tempel di chat.=Text copied. Paste it in a chat.|Hari ini=Today|Semua hari=All days|Belum diisi.=Not filled yet.|Istirahat=Break|☕ Istirahat=☕ Break|+ Tambah=+ Add|+ Tambah PR=+ Add homework|+ Tambah jadwal=+ Add schedule|+ Tambah piket=+ Add cleaning|+ Tambah foto=+ Add photo|+ Tambah agenda=+ Add event|+ Tambah transaksi=+ Add transaction|+ Tambah pengurus=+ Add officer|▶ Lihat semua foto=▶ Play all photos|Mata pelajaran=Subject|Judul PR=Homework title|Tenggat pengumpulan=Due date|Foto (opsional)=Photo (optional)|Dokumen (Word, Excel, PDF, PPT, maks. 2 MB)=Document (Word, Excel, PDF, PPT, max 2 MB)|Keterangan=Notes|Anggota (satu nama per baris)=Members (one name per line)|Satu baris per mapel: Mapel - Guru - Jam=One line per subject: Subject - Teacher - Time|Judul pengumuman=Announcement title|Tanggal=Date|Isi pengumuman=Content|Nomor absen=Roll number|Nama lengkap=Full name|Jenis kelamin=Gender|Jabatan=Position|Nama=Name|Urutan (1 = paling atas)=Order (1 = top)|Nama agenda=Event name|Judul foto=Photo title|Foto=Photo|Tanggal kegiatan=Activity date|Jenis=Type|Pemasukan=Income|Pengeluaran=Expense|Jumlah (Rp)=Amount (Rp)|Pilih=Choose|Laki-laki=Male|Perempuan=Female|Pemasukan bulan ini=Income this month|Pengeluaran bulan ini=Expenses this month|Total seluruh transaksi=All transactions|Saldo saat ini=Current balance|Kosong=Empty|Belum ada foto.=No photos yet.|Agenda terdekat=Upcoming events|Semua agenda=All events|Pulihkan (tenggat +7 hari)=Restore (due +7 days)|Tulis saran (maks. 3 per perangkat)=Write a suggestion (max 3 per device)|Tulis komentar...=Write a comment...|Tulis balasan...=Write a reply...|Edit=Edit|Pesan mengandung kata kasar, jadi tidak ditampilkan.=Message contains rude words, so it was not posted.|Perangkat ini sudah mengirim 3 saran.=This device already sent 3 suggestions.|Tersimpan=Saved|Atur kata sandi siswa=Set student password|Kata sandi untuk masuk dengan username=Password for username login|Akhiri sesi=End session|Ganti nama=Change name|Nama baru=New name|Gaya=Style|Siang=Light|Malam=Dark|Ikuti perangkat=Follow device|Sampah PR=Homework bin|Server=Server|Kegunaan, cara pakai, keamanan=Purpose, how to use, safety|Kegunaan dan fungsi=Purpose|Cara menggunakan=How to use|Aman atau berbahaya?=Is it safe?|Kekurangan=Limitations|Pusat informasi kelas XI F: PR, piket, jadwal, galeri, pengumuman, data siswa, kas, kalender, struktur, dan saran.=Class XI F information hub: homework, cleaning, schedule, gallery, announcements, students, fund, calendar, officers and suggestions.|Masuk dengan username bebas dan kata sandi dari developer. Pilih menu di bawah. Menu lain ada di Lainnya.=Sign in with any username and the developer's password. Use the bottom menu; the rest is under More.|Web ini tidak meminta akses kontak atau lokasi. Isi dilindungi kata sandi bersama, jadi siapa pun yang tahu sandinya bisa melihatnya. Jangan bagikan sandi ke luar kelas dan jangan menulis data rahasia.=No contact or location access is requested. Content is protected by a shared password, so anyone who knows it can see it. Don't share it outside class or post secrets.|Butuh internet untuk memuat data. Username tidak diverifikasi. Filter kata kasar dan batas saran bisa diakali. Ukuran foto dan dokumen terbatas.=Needs internet. Usernames are not verified. The word filter and limits can be bypassed. Photo and file sizes are limited.|Masuk ke KELAS XI F=Sign in to KELAS XI F|Login dulu untuk melihat informasi kelas.=Sign in to see class information.|Kata sandi=Password|Masuk=Sign in|Memuat…=Loading…|Tidak ada koneksi internet. Sambungkan lalu coba lagi.=No internet connection. Connect and try again.|Kata sandi salah.=Wrong password.|Email atau kata sandi salah.=Wrong email or password.|Hapus data ini?=Delete this item?|Hapus pesan ini?=Delete this message?|Ubah pesan=Edit message`.split('|').map(x => x.split('='))));
 const terjemahAsli = terjemah;
 terjemah = root => {
   if (pref.bahasa !== 'en') return;
@@ -250,3 +246,85 @@ render = () => {
   const bagan = $('main .bagan');
   if (bagan) [bagan, ...bagan.querySelectorAll('.node')].forEach(el => pengamat.observe(el));
 };
+
+// Simpanan di perangkat supaya aplikasi langsung tampil saat dibuka lagi.
+const idb = (mode, fn) => new Promise(ok => {
+  try {
+    const r = indexedDB.open('xif', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('s');
+    r.onsuccess = () => { const q = fn(r.result.transaction('s', mode).objectStore('s')); q.onsuccess = () => ok(q.result); q.onerror = () => ok(); };
+    r.onerror = () => ok();
+  } catch { ok(); }
+});
+const cacheSimpan = () => user && idb('readwrite', s => s.put({ user, data }, 'data'));
+function toast(teks) {
+  let el = $('#toast');
+  if (!el) document.body.append(el = Object.assign(document.createElement('p'), { id: 'toast', role: 'status' }));
+  el.textContent = pref.bahasa === 'en' && EN[teks] || teks;
+  el.className = 'muncul';
+  clearTimeout(el.t); el.t = setTimeout(() => el.className = '', 2200);
+}
+Object.assign(EN, { 'Menyimpan…': 'Saving…', 'Tersimpan': 'Saved', 'Sebentar, masih disimpan…': 'Still saving…' });
+addEventListener('beforeunload', e => { if (menunggu) e.preventDefault(); });
+const lockLama = lock;
+lock = pesan => { idb('readwrite', s => s.delete('data')); lockLama(pesan); };
+const masukAsli = enter;
+enter = async next => {
+  const c = await idb('readonly', s => s.get('data'));
+  if (!c || c.user.dev !== next.dev || (!next.dev && c.user.sandi !== next.sandi)) { await masukAsli(next); return cacheSimpan(); }
+  user = next; data = c.data;
+  document.body.classList.remove('locked');
+  render();
+  try { await load(); if (!dialog.open && !menunggu) render(); cacheSimpan(); }
+  catch (e) { if (/Kata sandi salah/.test(e.message)) lock(e.message); else toast(ramah(e)); }
+};
+const devAsli = developer;
+developer = async account => {
+  const c = await idb('readonly', s => s.get('data'));
+  return c?.user.dev ? enter(c.user) : devAsli(account);
+};
+
+// Developer bisa membersihkan sampah PR langsung.
+const prSampah = views.pr;
+views.pr = () => {
+  const html = prSampah();
+  if (!user.dev || !sampah().length) return html;
+  return html.replace(/<button class="ghost" data-pulih="(\d+)">[^<]*<\/button>/g, '$&<button class="ghost danger" data-musnah="$1">Hapus permanen</button>')
+    + '<button class="ghost danger" data-musnah="semua">🗑️ Kosongkan sampah</button>';
+};
+async function musnahkan(ids) {
+  const hilang = data.konten.filter(r => ids.includes(r.id));
+  data.konten = data.konten.filter(r => !ids.includes(r.id));
+  render(); toast('Menghapus…'); menunggu++;
+  let hasil;
+  try { hasil = await db.from('konten').delete().in('id', ids).select(); } catch (error) { hasil = { error }; }
+  menunggu--;
+  if (hasil.error || !hasil.data.length) {
+    data.konten.push(...hilang); urutkan('konten'); render();
+    return info('Gagal menghapus', 'Cek koneksi internet, lalu coba lagi.');
+  }
+  toast('Sampah dibersihkan'); cacheSimpan();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-musnah]');
+  if (!b || !user?.dev) return;
+  const ids = b.dataset.musnah === 'semua' ? sampah().map(r => r.id) : [+b.dataset.musnah];
+  if (confirm(`Hapus permanen ${ids.length} PR? Tidak bisa dipulihkan.`)) musnahkan(ids);
+});
+Object.assign(EN, { 'Hapus permanen': 'Delete forever', '🗑️ Kosongkan sampah': '🗑️ Empty bin', 'Menghapus…': 'Deleting…', 'Sampah dibersihkan': 'Bin cleared' });
+
+// Riwayat tidak menumpuk: dari halaman mana pun, "kembali" ke Beranda, lalu sekali lagi keluar.
+function pindah(tujuan) {
+  const kini = location.hash.slice(1) || 'beranda';
+  if (tujuan === kini) return;
+  if (tujuan === 'beranda' && history.state === 'sub') return history.back();
+  if (kini === 'beranda') location.hash = tujuan;
+  else location.replace('#' + tujuan);
+  history.replaceState(tujuan === 'beranda' ? null : 'sub', '');
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a) return;
+  e.preventDefault();
+  pindah(a.getAttribute('href').slice(1));
+});

@@ -50,7 +50,7 @@ const SLOT = [['1', 'Puncak'], ['2', 'Kiri atas'], ['3', 'Kanan atas'], ['4', 'K
 // [kunci, label, jenis, wajib]. "judul" dan "tanggal" masuk kolom tabel, sisanya disimpan sebagai JSON di "detail".
 const ket = ['ket', 'Keterangan', 'area'], fotoOpsional = ['foto', 'Foto (opsional)', 'file'];
 const FORMS = {
-  pr: [['mapel', 'Mata pelajaran', MAPEL, 1], ['judul', 'Judul PR', 'text', 1], ['tanggal', 'Tenggat pengumpulan', 'date'], fotoOpsional, ['dok', 'Dokumen (Word, Excel, PDF, PPT, maks. 2 MB)', 'dok'], ket],
+  pr: [['mapel', 'Mata pelajaran', MAPEL, 1], ['judul', 'Judul PR', 'text', 1], ['tanggal', 'Tenggat pengumpulan', 'date'], fotoOpsional, ['dok', 'Dokumen (Word, Excel, PDF, PPT)', 'dok'], ket],
   piket: [['hari', 'Hari', HARI, 1], ['daftar', 'Anggota (satu nama per baris)', 'area', 1]],
   jadwal: [['hari', 'Hari', HARI, 1], ['daftar', 'Satu baris per mapel: Mapel - Guru - Jam', 'area', 1]],
   pengumuman: [['judul', 'Judul pengumuman', 'text', 1], ['tanggal', 'Tanggal', 'date', 1], ['ket', 'Isi pengumuman', 'area', 1], fotoOpsional],
@@ -146,7 +146,7 @@ function harianForm() {
   const tanggal = besok().toLocaleDateString('sv'), row = harian(tanggal), x = row ? isi(row) : {};
   form('Seragam dan note', field('Seragam (kosong = sesuai jadwal)', 'seragam', x.seragam, 'placeholder="Contoh: Baju olahraga"') + area('Note (opsional)', 'note', x.note, 'placeholder="Contoh: bawa buku paket"'), f => {
     const v = { halaman: 'pengumuman', judul: 'Info harian', tanggal, detail: JSON.stringify({ harian: 1, seragam: f.seragam.value.trim(), note: f.note.value.trim() }) };
-    return write('konten', row ? db.from('konten').update(v).eq('id', row.id) : db.from('konten').insert(v));
+    void write('konten', row ? db.from('konten').update(v).eq('id', row.id) : db.from('konten').insert(v), null, { ...row, ...v, id: row?.id ?? ++nomorSementara });
   });
 }
 
@@ -255,17 +255,26 @@ function form(title, fields, save) {
     catch (error) { $('#err').textContent = ramah(error); button.disabled = false; }
   };
 }
-async function write(t, query, hapus) {
-  const { data: rows, error } = await query.select();
-  if (error || !rows.length) throw new Error('Gagal menyimpan. Cek koneksi internet, lalu coba lagi.');
-  data[t] = data[t].filter(r => r.id !== (hapus ?? rows[0].id));
-  if (hapus == null) data[t].push(rows[0]);
-  data[t].sort((a, b) => t === 'kas' ? b.tanggal.localeCompare(a.tanggal) : a.id - b.id);
-  dialog.close(); render();
+let menunggu = 0, nomorSementara = 1e13;
+const urutkan = t => data[t].sort((a, b) => t === 'kas' ? b.tanggal.localeCompare(a.tanggal) : a.id - b.id);
+async function write(t, query, hapus, lokal) {
+  const id = hapus ?? lokal.id, lama = data[t].find(r => r.id === id);
+  const pasang = baris => { data[t] = data[t].filter(r => r.id !== id && r.id !== baris?.id); if (baris) data[t].push(baris); urutkan(t); };
+  pasang(hapus == null ? lokal : null);
+  dialog.close(); render(); toast('Menyimpan…'); menunggu++;
+  let hasil;
+  try { hasil = await query.select(); } catch (error) { hasil = { error }; }
+  menunggu--;
+  if (hasil.error || !hasil.data.length) {
+    pasang(lama); render();
+    return info('Gagal menyimpan', 'Perubahan dibatalkan. Cek koneksi internet, lalu coba lagi.');
+  }
+  if (hapus == null) { pasang(hasil.data[0]); if (!dialog.open) render(); }
+  toast('Tersimpan'); cacheSimpan();
 }
 
 function edit(t, page, row) {
-  const simpan = values => write(t, row ? db.from(t).update(values).eq('id', row.id) : db.from(t).insert(values));
+  const simpan = values => void write(t, row ? db.from(t).update(values).eq('id', row.id) : db.from(t).insert(values), null, { ...row, ...values, id: row?.id ?? ++nomorSementara });
   const judul = `${row ? 'Ubah' : 'Tambah'} ${PAGES[page].title}`;
   if (t === 'kas') return form(judul,
     field('Tanggal', 'tanggal', row?.tanggal || hari(), 'type="date" required') + field('Keterangan', 'keterangan', row?.keterangan, 'required') +
@@ -290,8 +299,14 @@ function edit(t, page, row) {
       if (jenis === 'file') { const file = f[k].files[0]; const src = file ? await kecilkan(file) : d[k]; if (src) extra[k] = src; }
       else if (jenis === 'dok') {
         const file = f[k].files[0];
-        if (file && file.size > 2e6) throw new Error('Dokumen terlalu besar. Maksimal 2 MB.');
-        const src = file ? await new Promise((ok, gagal) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => gagal(new Error('Dokumen tidak bisa dibaca.')); r.readAsDataURL(file); }) : d.dok;
+        let src = d.dok;
+        if (file) {
+          $('#err').textContent = 'Mengunggah dokumen…';
+          const jalur = `${crypto.randomUUID()}.${file.name.split('.').pop().replace(/[^a-z0-9]/gi, '')}`;
+          const { error } = await db.storage.from('dokumen').upload(jalur, file);
+          if (error) throw new Error(/exceeded|large|413/i.test(error.message) ? 'Gagal: dokumen melebihi batas ukuran Supabase.' : 'Gagal mengunggah dokumen. Pastikan dokumen.sql sudah dijalankan.');
+          src = db.storage.from('dokumen').getPublicUrl(jalur, { download: file.name }).data.publicUrl;
+        }
         if (src) Object.assign(extra, { dok: src, namaDok: file?.name || d.namaDok });
       }
       else if (k === 'judul') kolom.judul = f[k].value.trim();
@@ -303,12 +318,14 @@ function edit(t, page, row) {
 }
 
 function show(t, id) {
-  const row = data[t].find(r => String(r.id) === id), page = t === 'konten' ? row.halaman : t;
+  const row = data[t].find(r => String(r.id) === id);
+  if (row.id > 1e12) return toast('Sebentar, masih disimpan…');
+  const page = t === 'konten' ? row.halaman : t;
   const title = esc(row.judul || row.keterangan || row.kategori);
   let badan;
   if (t === 'konten') {
     const d = isi(row);
-    badan = gambar(d.foto) + (d.dok?.startsWith('data:') ? `<a class="ghost tautan" href="${esc(d.dok)}" download="${esc(d.namaDok)}">📎 ${esc(d.namaDok)}</a>` : '') + FORMS[page].filter(([k]) => k !== 'judul' && k !== 'foto' && k !== 'dok' && k !== 'slot').map(([k, label]) => {
+    badan = gambar(d.foto) + (/^(data:|https:)/.test(d.dok || '') ? `<a class="ghost tautan" href="${esc(d.dok)}" download="${esc(d.namaDok)}">📎 ${esc(d.namaDok)}</a>` : '') + FORMS[page].filter(([k]) => k !== 'judul' && k !== 'foto' && k !== 'dok' && k !== 'slot').map(([k, label]) => {
       const v = k === 'tanggal' ? row.tanggal && tgl(row.tanggal) : d[k];
       return v ? `<p class="isi"><b>${label.replace(/ \(.*/, '')}</b>\n${esc(v)}</p>` : '';
     }).join('');
@@ -318,7 +335,7 @@ function show(t, id) {
   $('#ubah')?.addEventListener('click', () => edit(t, page, row));
   $('#hapus')?.addEventListener('click', async () => {
     if (!confirm('Hapus data ini?')) return;
-    try { await (page === 'pr' && !isi(row).hapus ? write(t, db.from(t).update({ detail: JSON.stringify({ ...isi(row), hapus: geser(0) }) }).eq('id', row.id)) : write(t, db.from(t).delete().eq('id', row.id), row.id)); } catch (error) { info('Gagal', esc(error.message)); }
+    try { const detail = JSON.stringify({ ...isi(row), hapus: geser(0) }); await (page === 'pr' && !isi(row).hapus ? write(t, db.from(t).update({ detail }).eq('id', row.id), null, { ...row, detail }) : write(t, db.from(t).delete().eq('id', row.id), row.id)); } catch (error) { info('Gagal', esc(error.message)); }
   });
 }
 
@@ -353,7 +370,10 @@ document.addEventListener('click', async e => {
   if (!b) return;
   const kotak = b.closest('dialog, main'), f = kotak.querySelector('form.pesan');
   const foto = +f?.dataset.foto || null;
-  if (b.dataset.pulih) return write('konten', db.from('konten').update({ tanggal: geser(7), detail: JSON.stringify({ ...isi(data.konten.find(r => r.id === +b.dataset.pulih)), hapus: undefined }) }).eq('id', +b.dataset.pulih)).catch(x => info('Gagal', esc(x.message)));
+  if (b.dataset.pulih) {
+    const row = data.konten.find(r => r.id === +b.dataset.pulih), ubah = { tanggal: geser(7), detail: JSON.stringify({ ...isi(row), hapus: undefined }) };
+    return write('konten', db.from('konten').update(ubah).eq('id', row.id), null, { ...row, ...ubah });
+  }
   if (b.dataset.balas) { f.dataset.induk = b.dataset.balas; f.elements.isi.placeholder = 'Tulis balasan...'; return f.elements.isi.focus(); }
   if (b.dataset.reaksi) await db.rpc('reaksi', { p_sandi: user.sandi || null, p_id: +b.dataset.id, p_emoji: b.dataset.reaksi, p_perangkat: perangkat });
   else if (confirm('Hapus pesan ini?')) await db.from('komentar').delete().eq('id', +b.dataset.buang);
@@ -437,11 +457,11 @@ if (!window.supabase || SUPABASE_URL.includes('GANTI')) {
     } else await enter({ nama: nama || 'Tamu', dev: false, sandi: f.password.value });
     button.disabled = false;
   };
-  (async () => {
+  addEventListener('DOMContentLoaded', async () => {
     let tamu = null;
     try { tamu = JSON.parse(localStorage.getItem('tamu')); } catch {}
     if (tamu) return enter(tamu);
     const { data: { session } } = await db.auth.getSession();
     if (session) await developer(session.user);
-  })();
+  });
 }

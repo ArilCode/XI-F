@@ -45,7 +45,6 @@ const GAYA = [
   ['brutal', 'Neo-Brutalism', 'Blok terang, garis tebal, bayangan keras.', ['#ffe14d', '#ff8cc6', '#b6f23c']],
   ['terminal', 'Terminal', 'Layar hitam, teks hijau menyala.', ['#031204', '#4dff74', '#0f5c22']],
 ];
-const VERSI = '2.0';
 const MODE = { siang: 'Siang', malam: 'Malam', ikut: 'Ikuti perangkat' };
 Object.assign(ICONS, {
   gaya: 'M12 3a9 9 0 100 18c2 0 1-3 3-3h3q3 0 3-3c0-7-4-12-9-12zM8 10h.1M12 7h.1M16 10h.1', bahasa: 'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3q-6 9 0 18q6-9 0-18',
@@ -67,24 +66,23 @@ const HALAMAN = {
     + tanya('Cara menggunakan', 'Masuk dengan username bebas dan kata sandi dari developer. Pilih menu di bawah. Menu lain ada di Lainnya.')
     + tanya('Aman atau berbahaya?', 'Web ini tidak meminta akses kontak atau lokasi. Isi dilindungi kata sandi bersama, jadi siapa pun yang tahu sandinya bisa melihatnya. Jangan bagikan sandi ke luar kelas dan jangan menulis data rahasia.')
     + tanya('Kekurangan', 'Butuh internet untuk memuat data. Username tidak diverifikasi. Filter kata kasar dan batas saran bisa diakali. Ukuran foto dan dokumen terbatas.')],
-  log: ['Perubahan log', () => kotak('<p><b>V2.0</b> Menu pengaturan baru, font baru, gaya tambahan, layar pembuka.</p><p><b>V1.5</b> Pengaturan, saran, komentar, dokumen PR, pasang aplikasi.</p><p><b>V1.0</b> Versi pertama XI F.</p>')],
   server: ['Server', () => kotak(`<p>${esc(SUPABASE_URL)}</p><p>${data.konten.length} konten, ${data.kas.length} kas, ${data.komentar.length} pesan</p><p>Ukuran data: ${(JSON.stringify(data).length / 1048576).toFixed(2)} MB</p><p id="status">Status: belum dicek</p><button class="ghost" data-cek>Cek server</button><a class="ghost tautan" href="https://supabase.com/dashboard" target="_blank" rel="noopener">Buka Supabase</a>`)],
 };
 views.pengaturan = () => {
   if (bagian) return `<div class="kepala"><button class="ghost" data-buka="" aria-label="Kembali">‹</button><h2>${HALAMAN[bagian][0]}</h2><a class="ghost tautan" href="#beranda" aria-label="Tutup">✕</a></div>${HALAMAN[bagian][1]()}`;
   return grup('Tampilan', baris('gaya', 'Gaya & tampilan', `${GAYA.find(g => g[0] === pref.gaya)?.[1]} · ${MODE[pref.mode]}`), baris('bahasa', 'Bahasa', pref.bahasa === 'en' ? 'English' : 'Indonesia'))
     + grup('Akun', baris('profil', 'Ganti nama', esc(user.nama)), ...(user.dev ? [baris('sampah', 'Sampah PR', `${sampah().length || 'Kosong'} · hilang setelah 30 hari`), baris('server', 'Server', 'Status dan ukuran data')] : []))
-    + grup('Data & aplikasi', baris('pasang', 'Pasang aplikasi', sudahPasang() ? 'Sudah terpasang' : 'Tambahkan ke layar utama'), baris('update', 'Update aplikasi', `Versi V${VERSI}`))
-    + grup('Tentang', baris('info', 'Informasi', 'Kegunaan, cara pakai, keamanan'), baris('log', 'Perubahan log', `Dari V1.0 sampai V${VERSI}`))
-    + `<p class="kredit"><b>XI F</b> V${VERSI}<br>Kredit: <b>ACE</b> · <a href="mailto:arilhidayat202@gmail.com">arilhidayat202@gmail.com</a></p>`;
+    + grup('Data & aplikasi', baris('pasang', 'Pasang aplikasi', sudahPasang() ? 'Sudah terpasang' : 'Tambahkan ke layar utama'), baris('update', 'Update aplikasi', 'Muat file terbaru'))
+    + grup('Tentang', baris('info', 'Informasi', 'Kegunaan, cara pakai, keamanan'))
+    + `<p class="kredit"><b>XI F</b><br>Kredit: <b>ACE</b> · <a href="mailto:arilhidayat202@gmail.com">arilhidayat202@gmail.com</a></p>`;
 };
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-buka], [data-pilih]');
   if (!b) return;
   const { buka, pilih } = b.dataset;
   if (pilih) { pref.gaya = pilih; tulis('pref', pref); terapkan(); return render(); }
-  if (buka === 'profil') return void (location.hash = 'profil');
-  if (buka === 'sampah') return void (location.hash = 'pr');
+  if (buka === 'profil') return pindah('profil');
+  if (buka === 'sampah') return pindah('pr');
   if (buka === 'pasang') {
     if (sudahPasang()) return info('Pasang aplikasi', 'Aplikasi sudah terpasang.');
     if (!pasang) return info('Pasang aplikasi', 'Buka lewat alamat https di Chrome, lalu menu ⋮ > Tambahkan ke layar utama.');
