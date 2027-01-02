@@ -82,7 +82,7 @@ const tgl = d =>
 const hari = () => new Date().toLocaleDateString('sv'); // YYYY-MM-DD waktu lokal
 const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
 const SERAGAM = [
-  'Putih abu-abu, atribut lengkap',
+  'putih abu-abu–Lengkap Atribut',
   'Batik khusus',
   'Batik',
   'Pramuka / olahraga (jika Kamis bersih)',
@@ -536,9 +536,9 @@ async function load() {
 }
 
 // Kecilkan foto sebelum disimpan supaya ringan.
-async function kecilkan(file) {
+async function kecilkan(file, maks = 900) {
   const img = await createImageBitmap(file),
-    k = Math.min(1, 900 / Math.max(img.width, img.height));
+    k = Math.min(1, maks / Math.max(img.width, img.height));
   const c = Object.assign(document.createElement('canvas'), {
     width: img.width * k,
     height: img.height * k,
@@ -699,7 +699,7 @@ function edit(t, page, row) {
       for (const [k, , jenis] of FORMS[page]) {
         if (jenis === 'file') {
           const file = f[k].files[0];
-          const src = file ? await kecilkan(file) : d[k];
+          const src = file ? await kecilkan(file, page === 'galeri' ? 1600 : 900) : d[k];
           if (src) extra[k] = src;
         } else if (jenis === 'banyak') {
           const buang = [...$('#f').querySelectorAll(`[name="hapus-${k}"]:checked`)].map(

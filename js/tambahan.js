@@ -303,7 +303,7 @@ function teksHarian() {
     ),
   ];
   const pr = of('pr').map(
-    r => `${isi(r).mapel || 'PR'}: ${r.judul}\n  ${new URL('#pr-' + r.id, location.href)}`,
+    r => `${isi(r).mapel || 'PR'}: ${r.judul}\n${location.origin}/#pr-${r.id}`,
   );
   return `*xɪ ꜰ ꜱᴍᴀɴᴅᴀ ʙᴅꜱ*
 
@@ -313,7 +313,7 @@ selamat ${waktu} semuanya....
 🗓️ BESOK :
 - ${d.toLocaleDateString('id-ID', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}
 
-${'\u034f'.repeat(4000)}👔 SERAGAM :
+👔 SERAGAM :
 - ${x.seragam || SERAGAM[i]}
 
 📖 MAPEL :
@@ -552,3 +552,20 @@ Object.assign(EN, {
   'Foto (bisa pilih beberapa)': 'Photos (select several)',
   'File / dokumen (bisa pilih beberapa)': 'Files / documents (select several)',
 });
+
+// Ketuk foto di jendela detail untuk layar penuh; ketuk lagi untuk ukuran asli.
+const penuh = Object.assign(document.createElement('dialog'), { id: 'penuh' });
+penuh.innerHTML = '<button aria-label="Tutup">✕</button><div><img alt=""></div>';
+document.body.append(penuh);
+dialog.addEventListener('click', e => {
+  const foto = e.target.closest('img.utuh');
+  if (!foto || foto.closest('label')) return;
+  penuh.classList.remove('asli');
+  penuh.querySelector('img').src = foto.src;
+  penuh.showModal();
+});
+penuh.addEventListener('click', e => {
+  if (e.target.tagName === 'IMG') penuh.classList.toggle('asli');
+  else penuh.close();
+});
+addEventListener('hashchange', () => penuh.close());
